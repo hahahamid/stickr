@@ -48,7 +48,7 @@ pick ─► media.ts ─► Editor (live canvas preview) ─► sticker.ts ─�
 | `src/lib/render.ts` | One renderer for the preview and the export: crop, shape, caption |
 | `src/lib/sticker.ts` | Captures frames and walks a quality/fps ladder to hit the size limit |
 | `src/lib/encoder.worker.ts` | Animated WebP encoding off the main thread |
-| `server/relay.ts` | Turns links into media bytes so the browser can read them |
+| `api/fetch.ts` | Link relay: a Vercel function in production, Vite middleware in dev |
 
 ### The link relay
 
@@ -60,10 +60,15 @@ Because the relay fetches URLs that users paste, it's locked down against SSRF:
 - every resolved IP must be public (private, loopback, link-local and metadata ranges are blocked), checked at connect time so DNS rebinding can't slip past
 - each redirect is re-validated, up to 5 hops
 - 15 s timeout, 30 MB cap, and only video/GIF content types are accepted
+- cross-site browser requests are refused, so other sites can't hotlink it
 
 On macOS it also trusts certificates from the System keychain, so it works behind corporate TLS proxies.
 
 Instagram, TikTok and YouTube block this kind of fetching. Save the video to your phone and upload it instead.
+
+## Deploy
+
+Import the repo on [Vercel](https://vercel.com/new). The Vite preset is detected automatically, and `api/fetch.ts` deploys as a serverless function. No environment variables are needed.
 
 ## Scripts
 

@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite'
-import { handleFetch } from './server/relay.ts'
+import { handleFetch } from './api/fetch.ts'
 
 // Mounts the link relay at /api/fetch on the dev and preview servers.
 const mountRelay = (server: ViteDevServer | PreviewServer) => {

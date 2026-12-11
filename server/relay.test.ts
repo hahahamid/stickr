@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkUrl, giphyId, isPublicIp, pickMp4, resolveMedia, tweetId } from './relay.ts'
+import { checkUrl, giphyId, isPublicIp, pickMp4, resolveMedia, tweetId } from '../api/fetch.ts'
 
 test('isPublicIp blocks private, loopback, link-local and metadata ranges', () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.5', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1']) {

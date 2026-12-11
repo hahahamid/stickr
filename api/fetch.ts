@@ -1,3 +1,6 @@
+// Vercel serverless function at /api/fetch (the Vite dev server mounts the same handler).
+// Keep this file free of relative imports so Vercel can bundle it on its own.
+//
 // Link relay: turns an X / Giphy / Tenor / direct link into the media bytes,
 // so the browser can read them (those hosts don't send CORS headers).
 // Hardened against SSRF: https only, every resolved IP must be public
@@ -237,6 +240,9 @@ export async function resolveMedia(u: URL): Promise<string> {
 export async function handleFetch(req: IncomingMessage, res: ServerResponse) {
   try {
     if (req.method !== 'GET') throw new RelayError(405, 'Method not allowed.')
+    // Only serve our own page: browsers mark cross-site requests, so other sites can't hotlink the relay.
+    const site = req.headers['sec-fetch-site']
+    if (site && site !== 'same-origin' && site !== 'none') throw new RelayError(403, 'Not allowed.')
     const raw = new URL(req.url ?? '', 'http://local').searchParams.get('url')?.trim() ?? ''
     if (!raw || raw.length > 2048) throw new RelayError(400, 'Paste a link first.')
     const mediaUrl = await resolveMedia(checkUrl(raw))
@@ -274,3 +280,5 @@ export async function handleFetch(req: IncomingMessage, res: ServerResponse) {
     } else res.destroy()
   }
 }
+
+export default handleFetch
