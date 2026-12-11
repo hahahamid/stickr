@@ -28,5 +28,11 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
+  },
+  "description": "Turn any video, GIF or X post into an animated WhatsApp sticker, in your browser.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hahahamid/stickr.git"
   }
 }
