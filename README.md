@@ -2,6 +2,8 @@
 
 **Clip it. Stick it. Send it.** Turn any video, GIF or X post into an animated WhatsApp sticker, right in your phone's browser.
 
+**Try it: [stickr-app.vercel.app](https://stickr-app.vercel.app)**
+
 ![stickr: pick a clip, tweak it, send it](.github/screens.png)
 
 ## Features

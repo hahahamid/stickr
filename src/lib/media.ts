@@ -187,11 +187,22 @@ export async function frameAt(m: Media, t: number): Promise<CanvasImageSource> {
   return m.seeker!
 }
 
+const LINK_TIMEOUT_MS = 40_000
+
 export async function fetchLink(link: string): Promise<Blob> {
-  const res = await fetch(`/api/fetch?url=${encodeURIComponent(link)}`)
-  if (!res.ok) {
-    const body = await res.json().catch(() => null)
-    throw new MediaError(body?.error ?? 'Couldn’t fetch that link.')
+  // Never leave the user staring at a spinner: give up after 40 s.
+  const signal = AbortSignal.timeout(LINK_TIMEOUT_MS)
+  try {
+    const res = await fetch(`/api/fetch?url=${encodeURIComponent(link)}`, { signal })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new MediaError(body?.error ?? 'Couldn’t fetch that link.')
+    }
+    return await res.blob()
+  } catch (e) {
+    if (e instanceof MediaError) throw e
+    throw new MediaError(
+      signal.aborted ? 'That link took too long. Check your connection and try again.' : 'Couldn’t reach the server. Check your connection and try again.',
+    )
   }
-  return res.blob()
 }
