@@ -300,6 +300,12 @@ img, canvas { display: block; }
 .send > .btn { width: 100%; }
 .send-row { display: flex; gap: 10px; }
 .send-row .btn { flex: 1; }
+.howto {
+  margin: 4px 0 0; padding: 14px 16px 14px 36px; border: 2px solid var(--ink); border-radius: 16px;
+  background: #fff; display: grid; gap: 6px; font-size: 15px; line-height: 1.4;
+}
+.howto li::marker { font-weight: 800; }
+.link { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 
 .toast {
   position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);

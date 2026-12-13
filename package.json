@@ -15,6 +15,7 @@
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "gifuct-js": "^2.1.2",
+    "mediabunny": "^1.66.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "wasm-webp": "^0.1.0"

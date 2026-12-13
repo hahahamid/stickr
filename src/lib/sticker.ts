@@ -1,6 +1,7 @@
 import { frameAt, type Media } from './media'
 import { renderFrame, SIZE, type Look } from './render'
 import type { WorkerIn, WorkerOut } from './encoder.worker'
+import type { Clip } from './video'
 
 /** WhatsApp only treats animated WebPs under ~500 KB as stickers. Stay a little under. */
 export const SIZE_LIMIT = 490_000
@@ -15,7 +16,7 @@ export function maxWindow(duration: number, speed: number, boomerang: boolean) {
 }
 
 export type Progress = { stage: 'frames' | 'squeeze'; value: number; note: string }
-export type Sticker = { blob: Blob; bytes: number; fps: number; quality: number; fits: boolean }
+export type Sticker = { blob: Blob; bytes: number; fps: number; quality: number; fits: boolean; video: Blob | null }
 
 // Each rung trades a little smoothness or sharpness for size, best looking first.
 const LADDER: [fps: number, quality: number][] = [
@@ -31,14 +32,35 @@ export async function makeSticker(media: Media, look: Look, timing: Timing, onPr
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   await document.fonts.load(`800 40px "Unbounded"`).catch(() => undefined)
 
+  // The MP4 is drawn square: video has no transparency, so a shaped cut-out would get black corners.
+  let clip: Clip | null = await import('./video').then((m) => m.openClip(CAPTURE_FPS)).catch(() => null)
+  const videoLook: Look = { ...look, shape: 'square' }
+  const kept: ImageData[] = [] // boomerang plays these back in reverse
+  const toClip = async (draw: (c: CanvasRenderingContext2D) => void) => {
+    if (!clip) return
+    try {
+      draw(clip.ctx)
+      await clip.add()
+    } catch {
+      void clip.cancel().catch(() => undefined)
+      clip = null // the WebP still works without it
+    }
+  }
+
   const frames: ArrayBuffer[] = []
   for (let i = 0; i < n; i++) {
     const t = timing.start + (i / CAPTURE_FPS) * timing.speed
     const src = await frameAt(media, Math.min(t, timing.start + timing.length))
     renderFrame(ctx, src, media.width, media.height, look)
     frames.push(ctx.getImageData(0, 0, SIZE, SIZE).data.buffer as ArrayBuffer)
+    await toClip((c) => {
+      renderFrame(c, src, media.width, media.height, videoLook)
+      if (timing.boomerang) kept.push(c.getImageData(0, 0, SIZE, SIZE))
+    })
     onProgress({ stage: 'frames', value: (i + 1) / n, note: `Grabbing frames ${i + 1}/${n}` })
   }
+  for (const img of kept.slice(1, -1).reverse()) await toClip((c) => c.putImageData(img, 0, 0))
+  const video = clip ? await clip.finish().catch(() => null) : null
 
   const worker = new Worker(new URL('./encoder.worker.ts', import.meta.url), { type: 'module' })
   let nextId = 0
@@ -63,7 +85,7 @@ export async function makeSticker(media: Media, look: Look, timing: Timing, onPr
       if (res.type === 'error') throw new Error(res.message)
       if (res.type !== 'encoded') continue
       const blob = new Blob([res.bytes], { type: 'image/webp' })
-      best = { blob, bytes: blob.size, fps, quality, fits: blob.size <= SIZE_LIMIT }
+      best = { blob, bytes: blob.size, fps, quality, fits: blob.size <= SIZE_LIMIT, video }
       if (best.fits) return best
       if (blob.size > SIZE_LIMIT * 1.8) step++ // way over: skip a rung
     }
