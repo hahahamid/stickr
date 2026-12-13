@@ -50,7 +50,7 @@ export async function makeSticker(media: Media, look: Look, timing: Timing, onPr
     })
 
   try {
-    await call({ type: 'load', frames, hasAlpha: look.shape !== 'square' }, frames)
+    await call({ type: 'load', frames }, frames)
     let best: Sticker | null = null
     for (let step = 0; step < LADDER.length; step++) {
       const [fps, quality] = LADDER[step]
